@@ -1,0 +1,45 @@
+name: tadaffuq
+description: "تدفّق — تطبيق مرافق لمنصة SaaS ذكية متعددة المؤسسات لإدارة الفرق والمشاريع والعمليات. مشروع تخرج، كلية الهندسة وتقنية المعلومات، جامعة الجند للعلوم والتكنولوجيا."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+  flutter: '>=3.22.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # قاعدة بيانات محلية حقيقية على الجهاز
+  sqflite: ^2.3.3+1
+  path: ^1.9.0
+  # حفظ الجلسة والإعدادات
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  fonts:
+    - family: Tajawal
+      fonts:
+        - asset: assets/fonts/Tajawal-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Tajawal-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Tajawal-Bold.ttf
+          weight: 700
+    - family: Almarai
+      fonts:
+        - asset: assets/fonts/Almarai-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Almarai-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Almarai-ExtraBold.ttf
+          weight: 800
