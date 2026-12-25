@@ -207,7 +207,7 @@ class _TasksScreenState extends State<TasksScreen> {
                               const Divider(height: 22),
                               Row(
                                 children: [
-                                  if (next != null)
+                                  if (next != null && state.can(Permission.manageTasks))
                                     FilledButton.tonalIcon(
                                       onPressed: () => state.moveTask(task, next),
                                       icon: const Icon(Icons.arrow_forward, size: 18),
@@ -222,12 +222,13 @@ class _TasksScreenState extends State<TasksScreen> {
                                       ],
                                     ),
                                   const Spacer(),
-                                  IconButton(
+                                  if (state.can(Permission.manageTasks))
+                                    IconButton(
                                     tooltip: 'تعديل',
                                     icon: const Icon(Icons.edit_outlined),
                                     onPressed: () => _showForm(existing: task),
                                   ),
-                                  if (state.canManageProjects)
+                                  if (state.can(Permission.deleteTasks))
                                     IconButton(
                                       tooltip: 'حذف',
                                       icon: const Icon(Icons.delete_outline),
@@ -244,11 +245,13 @@ class _TasksScreenState extends State<TasksScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
+      floatingActionButton: state.can(Permission.manageTasks)
+          ? FloatingActionButton.extended(
         onPressed: () => _showForm(),
         icon: const Icon(Icons.add),
         label: const Text('مهمة جديدة'),
-      ),
+      )
+          : null,
     );
   }
 }

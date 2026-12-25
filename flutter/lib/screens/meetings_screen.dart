@@ -105,7 +105,9 @@ class MeetingsScreen extends StatelessWidget {
                         Align(
                           alignment: AlignmentDirectional.centerStart,
                           child: FilledButton.tonalIcon(
-                            onPressed: () => state.summarizeMeeting(meeting),
+                            onPressed: state.can(Permission.manageMeetings)
+                                ? () => state.summarizeMeeting(meeting)
+                                : null,
                             icon: const Icon(Icons.auto_awesome, size: 18),
                             label: Text(meeting.summary.isEmpty
                                 ? 'تلخيص الاجتماع'
@@ -118,11 +120,13 @@ class MeetingsScreen extends StatelessWidget {
                 );
               },
             ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showForm(context),
-        icon: const Icon(Icons.add),
-        label: const Text('اجتماع جديد'),
-      ),
+      floatingActionButton: state.can(Permission.manageMeetings)
+          ? FloatingActionButton.extended(
+              onPressed: () => _showForm(context),
+              icon: const Icon(Icons.add),
+              label: const Text('اجتماع جديد'),
+            )
+          : null,
     );
   }
 }

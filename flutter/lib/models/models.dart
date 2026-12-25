@@ -53,6 +53,17 @@ const List<String> kTaskStatuses = ['جديدة', 'قيد التنفيذ', 'قي
 const List<String> kPriorities = ['منخفضة', 'متوسطة', 'عالية', 'حرجة'];
 const List<String> kRoles = ['مدير', 'مشرف', 'عضو'];
 
+enum Permission {
+  manageProjects,
+  deleteProjects,
+  manageTasks,
+  deleteTasks,
+  manageMeetings,
+  viewTeam,
+  manageSettings,
+  switchOrganizations,
+}
+
 class Project {
   final int? id;
   final int orgId;

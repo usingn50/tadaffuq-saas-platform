@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../models/models.dart';
 import '../services/app_state.dart';
 import 'dashboard_screen.dart';
 import 'meetings_screen.dart';
@@ -42,9 +41,9 @@ class _HomeShellState extends State<HomeShell> {
           PopupMenuButton<int>(
             tooltip: 'تبديل المؤسسة',
             initialValue: state.orgId,
-            onSelected: state.switchOrganization,
+            onSelected: (id) => state.switchOrganization(id),
             itemBuilder: (_) => [
-              for (final org in kOrganizations)
+              for (final org in state.organizationsForUser(state.userName ?? ''))
                 PopupMenuItem(
                   value: org.id,
                   child: Row(
@@ -77,6 +76,17 @@ class _HomeShellState extends State<HomeShell> {
                           fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                   ),
+                  if (state.role != null) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      state.role!,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Theme.of(context).colorScheme.secondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                   const Icon(Icons.arrow_drop_down),
                 ],
               ),

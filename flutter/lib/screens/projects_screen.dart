@@ -108,13 +108,14 @@ class ProjectsScreen extends StatelessWidget {
                                 onSelected: (v) async {
                                   if (v == 'edit') {
                                     await _showForm(context, existing: project);
-                                  } else if (v == 'delete' && state.isManager) {
+                                  } else if (v == 'delete' &&
+                                      state.can(Permission.deleteProjects)) {
                                     await state.deleteProject(project.id!);
                                   }
                                 },
                                 itemBuilder: (_) => [
                                   const PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                                  if (state.isManager)
+                                  if (state.can(Permission.deleteProjects))
                                     const PopupMenuItem(value: 'delete', child: Text('حذف')),
                                 ],
                               ),

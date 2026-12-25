@@ -26,11 +26,53 @@ class AppState extends ChangeNotifier {
   Organization get organization =>
       kOrganizations.firstWhere((o) => o.id == orgId);
 
+  List<Organization> organizationsForUser(String name) {
+    final ids = kMembers
+        .where((m) => m.name == name)
+        .map((m) => m.orgId)
+        .toSet();
+    return kOrganizations.where((o) => ids.contains(o.id)).toList();
+  }
+
+  Member? get currentMember {
+    if (userName == null) return null;
+    return memberFor(userName!, orgId);
+  }
+
+  Member? memberFor(String name, int organizationId) {
+    for (final member in kMembers) {
+      if (member.name == name && member.orgId == organizationId) return member;
+    }
+    return null;
+  }
+
   List<Member> get members =>
       kMembers.where((m) => m.orgId == orgId).toList();
 
-  bool get isManager => role == 'مدير';
-  bool get canManageProjects => role == 'مدير' || role == 'مشرف';
+  bool can(Permission permission) {
+    final currentRole = currentMember?.role ?? role;
+    switch (permission) {
+      case Permission.manageProjects:
+        return currentRole == 'مدير' || currentRole == 'مشرف';
+      case Permission.deleteProjects:
+        return currentRole == 'مدير';
+      case Permission.manageTasks:
+        return currentRole != null;
+      case Permission.deleteTasks:
+        return currentRole == 'مدير' || currentRole == 'مشرف';
+      case Permission.manageMeetings:
+        return currentRole == 'مدير' || currentRole == 'مشرف';
+      case Permission.viewTeam:
+        return currentRole != null;
+      case Permission.manageSettings:
+        return currentRole == 'مدير';
+      case Permission.switchOrganizations:
+        return organizationsForUser(userName ?? '').length > 1;
+    }
+  }
+
+  bool get isManager => can(Permission.manageSettings);
+  bool get canManageProjects => can(Permission.manageProjects);
   int get unreadCount => notifications.where((n) => !n.isRead).length;
 
   int get completedTasks => tasks.where((t) => t.status == 'مكتملة').length;
@@ -68,6 +110,22 @@ class AppState extends ChangeNotifier {
     offline = await settings.offlineMode();
     pendingChanges = await settings.pendingChanges();
     await database.seedIfEmpty();
+    if (userName != null) {
+      final organizations = organizationsForUser(userName!);
+      if (organizations.isEmpty) {
+        userName = null;
+        role = null;
+        await settings.clearSession();
+      } else {
+        final hasAccess = organizations.any((o) => o.id == orgId);
+        if (!hasAccess) orgId = organizations.first.id;
+        role = kMembers
+            .firstWhere((m) => m.name == userName && m.orgId == orgId)
+            .role;
+        await settings.saveOrgId(orgId);
+        await settings.saveSession(userName!, role!);
+      }
+    }
     await reload();
     loading = false;
     notifyListeners();
@@ -89,11 +147,20 @@ class AppState extends ChangeNotifier {
     await reload();
   }
 
-  Future<void> login(String name, String userRole) async {
+  Future<bool> login(String name, int selectedOrgId) async {
+    final member = kMembers.cast<Member?>().firstWhere(
+          (m) => m?.name == name && m?.orgId == selectedOrgId,
+          orElse: () => null,
+        );
+    if (member == null) return false;
     userName = name;
-    role = userRole;
-    await settings.saveSession(name, userRole);
+    role = member.role;
+    orgId = selectedOrgId;
+    await settings.saveSession(name, member.role);
+    await settings.saveOrgId(selectedOrgId);
+    await reload();
     notifyListeners();
+    return true;
   }
 
   Future<void> logout() async {
@@ -103,10 +170,17 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> switchOrganization(int id) async {
+  Future<bool> switchOrganization(int id) async {
+    if (userName == null ||
+        !organizationsForUser(userName!).any((organization) => organization.id == id)) {
+      return false;
+    }
     orgId = id;
+    role = currentMember?.role;
     await settings.saveOrgId(id);
+    if (role != null) await settings.saveSession(userName!, role!);
     await reload();
+    return true;
   }
 
   Future<void> setDarkMode(bool value) async {
@@ -144,47 +218,56 @@ class AppState extends ChangeNotifier {
 
   // ---- عمليات المشاريع والمهام والاجتماعات ----
   Future<void> addProject(Project p) async {
+    if (!can(Permission.manageProjects) || p.orgId != orgId) return;
     await database.insertProject(p);
     await _afterWrite();
   }
 
   Future<void> updateProject(Project p) async {
+    if (!can(Permission.manageProjects) || p.orgId != orgId) return;
     await database.updateProject(p);
     await _afterWrite();
   }
 
   Future<void> deleteProject(int id) async {
+    if (!can(Permission.deleteProjects)) return;
     await database.deleteProject(id);
     await _afterWrite();
   }
 
   Future<void> addTask(TaskItem t) async {
+    if (!can(Permission.manageTasks) || t.orgId != orgId) return;
     await database.insertTask(t);
     await _afterWrite();
   }
 
   Future<void> updateTask(TaskItem t) async {
+    if (!can(Permission.manageTasks) || t.orgId != orgId) return;
     await database.updateTask(t);
     await _afterWrite();
   }
 
   Future<void> moveTask(TaskItem t, String newStatus) async {
+    if (!can(Permission.manageTasks) || t.orgId != orgId) return;
     await database.updateTask(t.copyWith(status: newStatus));
     await _afterWrite();
   }
 
   Future<void> deleteTask(int id) async {
+    if (!can(Permission.deleteTasks)) return;
     await database.deleteTask(id);
     await _afterWrite();
   }
 
   Future<void> addMeeting(Meeting m) async {
+    if (!can(Permission.manageMeetings) || m.orgId != orgId) return;
     await database.insertMeeting(m);
     await _afterWrite();
   }
 
   /// تلخيص محلي تجريبي لمحضر الاجتماع (يحاكي تلخيص الذكاء الاصطناعي في المنصة).
   Future<void> summarizeMeeting(Meeting m) async {
+    if (!can(Permission.manageMeetings) || m.orgId != orgId) return;
     final sentences = m.notes
         .split('.')
         .map((s) => s.trim())

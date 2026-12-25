@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tadaffuq/models/models.dart';
+import 'package:tadaffuq/services/app_state.dart';
 
 void main() {
   test('بيانات الفريق والمؤسسات مكتملة', () {
@@ -22,5 +23,18 @@ void main() {
     final restored = TaskItem.fromMap(task.toMap());
     expect(restored.title, task.title);
     expect(restored.priority, 'عالية');
+  });
+
+  test('المؤسسات والصلاحيات تتبع عضوية الحساب', () {
+    final state = AppState()
+      ..userName = 'عاصم العتابي'
+      ..role = 'عضو'
+      ..orgId = 1;
+
+    expect(state.organizationsForUser('عاصم العتابي').map((o) => o.id), [1, 2]);
+    expect(state.currentMember?.role, 'عضو');
+    expect(state.can(Permission.manageTasks), isTrue);
+    expect(state.can(Permission.manageProjects), isFalse);
+    expect(state.can(Permission.deleteTasks), isFalse);
   });
 }
