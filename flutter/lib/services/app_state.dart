@@ -231,7 +231,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteProject(int id) async {
     if (!can(Permission.deleteProjects)) return;
-    await database.deleteProject(id);
+    await database.deleteProject(id, orgId);
     await _afterWrite();
   }
 
@@ -255,7 +255,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteTask(int id) async {
     if (!can(Permission.deleteTasks)) return;
-    await database.deleteTask(id);
+    await database.deleteTask(id, orgId);
     await _afterWrite();
   }
 
@@ -289,7 +289,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> markNotificationRead(int id) async {
-    await database.markNotificationRead(id);
+    await database.markNotificationRead(id, orgId);
     await reload();
   }
 

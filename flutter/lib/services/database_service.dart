@@ -13,7 +13,7 @@ class DatabaseService {
     final dir = await getDatabasesPath();
     _db = await openDatabase(
       p.join(dir, 'tadaffuq.db'),
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE projects(
@@ -55,9 +55,21 @@ class DatabaseService {
             is_read INTEGER NOT NULL DEFAULT 0,
             time_text TEXT NOT NULL
           )''');
+        await _createIndexes(db);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) await _createIndexes(db);
       },
     );
     return _db!;
+  }
+
+  Future<void> _createIndexes(Database db) async {
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_projects_org ON projects(org_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_tasks_org ON tasks(org_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_tasks_org_project ON tasks(org_id, project_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_meetings_org ON meetings(org_id)');
+    await db.execute('CREATE INDEX IF NOT EXISTS idx_notifications_org ON notifications(org_id)');
   }
 
   Future<bool> isEmpty() async {
@@ -146,12 +158,15 @@ class DatabaseService {
       (await db).insert('projects', p.toMap());
 
   Future<void> updateProject(Project p) async =>
-      (await db).update('projects', p.toMap(), where: 'id = ?', whereArgs: [p.id]);
+      (await db).update('projects', p.toMap(),
+          where: 'id = ? AND org_id = ?', whereArgs: [p.id, p.orgId]);
 
-  Future<void> deleteProject(int id) async {
+  Future<void> deleteProject(int id, int orgId) async {
     final d = await db;
-    await d.delete('tasks', where: 'project_id = ?', whereArgs: [id]);
-    await d.delete('projects', where: 'id = ?', whereArgs: [id]);
+    await d.delete('tasks',
+        where: 'project_id = ? AND org_id = ?', whereArgs: [id, orgId]);
+    await d.delete('projects',
+        where: 'id = ? AND org_id = ?', whereArgs: [id, orgId]);
   }
 
   // ---- مهام ----
@@ -164,10 +179,12 @@ class DatabaseService {
   Future<void> insertTask(TaskItem t) async => (await db).insert('tasks', t.toMap());
 
   Future<void> updateTask(TaskItem t) async =>
-      (await db).update('tasks', t.toMap(), where: 'id = ?', whereArgs: [t.id]);
+      (await db).update('tasks', t.toMap(),
+          where: 'id = ? AND org_id = ?', whereArgs: [t.id, t.orgId]);
 
-  Future<void> deleteTask(int id) async =>
-      (await db).delete('tasks', where: 'id = ?', whereArgs: [id]);
+  Future<void> deleteTask(int id, int orgId) async =>
+      (await db).delete('tasks',
+          where: 'id = ? AND org_id = ?', whereArgs: [id, orgId]);
 
   // ---- اجتماعات ----
   Future<List<Meeting>> meetings(int orgId) async {
@@ -180,7 +197,8 @@ class DatabaseService {
       (await db).insert('meetings', m.toMap());
 
   Future<void> updateMeeting(Meeting m) async =>
-      (await db).update('meetings', m.toMap(), where: 'id = ?', whereArgs: [m.id]);
+      (await db).update('meetings', m.toMap(),
+          where: 'id = ? AND org_id = ?', whereArgs: [m.id, m.orgId]);
 
   // ---- إشعارات ----
   Future<List<AppNotification>> notifications(int orgId) async {
@@ -192,11 +210,11 @@ class DatabaseService {
   Future<void> insertNotification(AppNotification n) async =>
       (await db).insert('notifications', n.toMap());
 
-  Future<void> markNotificationRead(int id) async => (await db).update(
+  Future<void> markNotificationRead(int id, int orgId) async => (await db).update(
         'notifications',
         {'is_read': 1},
-        where: 'id = ?',
-        whereArgs: [id],
+        where: 'id = ? AND org_id = ?',
+        whereArgs: [id, orgId],
       );
 
   Future<void> markAllNotificationsRead(int orgId) async => (await db).update(
